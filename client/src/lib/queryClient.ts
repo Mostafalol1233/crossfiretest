@@ -61,7 +61,7 @@ export const getQueryFn: <T>(options: {
   };
 
 // X-Host backend URL
-const API_BASE_URL = "http://51.75.118.151:25539";
+const API_BASE_URL = "https://server.x-host.cloud/server/09a29a8d";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
