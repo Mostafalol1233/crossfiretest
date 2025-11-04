@@ -1,52 +1,13 @@
-import "dotenv/config";
 import express, { type Request, Response, NextFunction } from "express";
 import path from "path";
 import { fileURLToPath } from "url";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
-import { validateEnv } from "./validate-env";
-
-validateEnv();
 
 const app = express();
 
-declare module 'http' {
-  interface IncomingMessage {
-    rawBody: unknown
-  }
-}
-app.use(express.json({
-  verify: (req, _res, buf) => {
-    req.rawBody = buf;
-  }
-}));
+app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
-
-// CORS middleware for cross-origin requests
-app.use((req, res, next) => {
-  const allowedOrigins = [
-    'http://localhost:5000',
-    'http://localhost:3000',
-    'https://crossfire-test2.netlify.app',
-    'https://crossfire-test2.netlify.app/',
-  ];
-  
-  const origin = req.headers.origin;
-  if (origin && allowedOrigins.includes(origin)) {
-    res.header('Access-Control-Allow-Origin', origin);
-  }
-  
-  res.header('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.header('Access-Control-Allow-Credentials', 'true');
-  
-  // Handle preflight requests
-  if (req.method === 'OPTIONS') {
-    return res.sendStatus(200);
-  }
-  
-  next();
-});
 
 app.use((req, res, next) => {
   const start = Date.now();
@@ -91,7 +52,7 @@ app.use((req, res, next) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
     res.status(status).json({ message });
-    throw err;
+    log(`Error: ${message}`);
   });
 
   // importantly only setup vite in development and after
@@ -103,19 +64,8 @@ app.use((req, res, next) => {
     serveStatic(app);
   }
 
-  // Serve static files in production
-  if (process.env.NODE_ENV === "production") {
-    const publicPath = path.resolve(currentDir, "../dist/public");
-    app.use(express.static(publicPath));
-    app.use("*", (_req, res) => {
-      res.sendFile(path.resolve(publicPath, "index.html"));
-    });
-  }
-
   // ALWAYS serve the app on the port specified in the environment variable PORT
   // Other ports are firewalled. Default to 5000 if not specified.
-  // this serves both the API and the client.
-  // It is the only port that is not firewalled.
   const port = parseInt(process.env.PORT || '5000', 10);
   server.listen({
     port,

@@ -1,164 +1,89 @@
-import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { HeroSection } from "@/components/HeroSection";
-import { ArticleCard, type Article } from "@/components/ArticleCard";
-import { EventsRibbon, type Event } from "@/components/EventsRibbon";
-import { CategoryFilter, type Category } from "@/components/CategoryFilter";
-import { SearchBar } from "@/components/SearchBar";
-import { Sidebar } from "@/components/Sidebar";
-import { useLanguage } from "@/components/LanguageProvider";
-import tutorialImage from "@assets/generated_images/Tutorial_article_cover_image_2152de25.png";
+import type { Post } from "@shared/schema";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Calendar, Eye } from "lucide-react";
 
 export default function Home() {
-  const { t } = useLanguage();
-  const [searchQuery, setSearchQuery] = useState("");
-
-  const { data: allPosts = [] } = useQuery<Article[]>({
+  const { data: posts = [], isLoading } = useQuery<Post[]>({
     queryKey: ["/api/posts"],
   });
 
-  const { data: allEvents = [] } = useQuery<Event[]>({
-    queryKey: ["/api/events"],
-  });
-
-  const heroPost = allPosts.find((p) => p.featured) || {
-    id: "1",
-    title: "Welcome to Bimora Gaming Blog",
-    summary:
-      "Your source for CrossFire gaming news, character guides, and community updates. Create your first post in the admin dashboard!",
-    category: "Tutorials",
-    image: tutorialImage,
-    author: "Bimora Team",
-    date: "Today",
-    readingTime: 1,
-    views: 0,
-    tags: [],
-    featured: false,
-  };
-
-  const filteredArticles = useMemo(() => {
-    return allPosts.filter((article) => {
-      const matchesSearch =
-        searchQuery === "" ||
-        article.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        article.summary.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (article.tags || []).some((tag) =>
-          tag.toLowerCase().includes(searchQuery.toLowerCase())
-        );
-      return matchesSearch;
-    });
-  }, [allPosts, searchQuery]);
-
-  const recentPosts = useMemo(() => {
-    return allPosts.slice(0, 3).map((post) => ({
-      id: post.id,
-      title: post.title,
-      image: post.image,
-      date: post.date,
-    }));
-  }, [allPosts]);
-
-  const popularTags = useMemo(() => {
-    const tagCounts: Record<string, number> = {};
-    allPosts.forEach((post) => {
-      (post.tags || []).forEach((tag) => {
-        tagCounts[tag] = (tagCounts[tag] || 0) + 1;
-      });
-    });
-    return Object.entries(tagCounts)
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 6);
-  }, [allPosts]);
-
-  const mostViewed = useMemo(() => {
-    return [...allPosts]
-      .sort((a, b) => b.views - a.views)
-      .slice(0, 3)
-      .map((post) => ({
-        id: post.id,
-        title: post.title,
-        views: post.views,
-      }));
-  }, [allPosts]);
-
-  const bimoraPicks = useMemo(() => {
-    return allPosts
-      .filter((post) => post.featured)
-      .slice(0, 2)
-      .map((post) => ({
-        id: post.id,
-        title: post.title,
-        image: post.image,
-        date: post.date,
-      }));
-  }, [allPosts]);
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-semibold" data-testid="text-loading">Loading...</h2>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen">
-      <HeroSection post={heroPost} />
-
-      {allEvents.length > 0 && <EventsRibbon events={allEvents} />}
-
-      <div className="max-w-7xl mx-auto px-4 md:px-8 py-12 md:py-20">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-12">
-          <main className="lg:col-span-8 space-y-8 md:space-y-12">
-            <div className="space-y-6">
-              <h2 className="text-2xl md:text-3xl font-semibold">
-                {t("categories")}
-              </h2>
-
-              <div className="flex flex-col md:flex-row gap-4">
-                <div className="flex-1">
-                  <SearchBar value={searchQuery} onChange={setSearchQuery} />
-                </div>
-              </div>
-
-              <CategoryFilter
-                activeCategory="all"
-                useNavigation={true}
-              />
-            </div>
-
-            {filteredArticles.length === 0 ? (
-              <div className="text-center py-12">
-                <p className="text-muted-foreground">
-                  No articles found matching your criteria.
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
-                {filteredArticles.map((article) => (
-                  <ArticleCard 
-                    key={article.id} 
-                    article={article}
-                    translations={{
-                      featured: t("featured"),
-                      readingTime: t("readingTime"),
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-          </main>
-
-          <aside className="lg:col-span-4">
-            <div className="lg:sticky lg:top-24">
-              <Sidebar
-                recentPosts={recentPosts}
-                popularTags={popularTags}
-                mostViewed={mostViewed}
-                bimoraPicks={bimoraPicks}
-                translations={{
-                  recentPosts: t("recentPosts"),
-                  popularTags: t("popularTags"),
-                  mostViewed: t("mostViewed"),
-                  bimoraPicks: t("bimoraPicks"),
-                }}
-              />
-            </div>
-          </aside>
+    <div className="min-h-screen bg-background">
+      <div className="max-w-7xl mx-auto px-4 py-8 md:px-8 md:py-12">
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold mb-2" data-testid="text-title">Welcome to the Blog</h1>
+          <p className="text-muted-foreground" data-testid="text-subtitle">
+            Discover articles, tutorials, and insights
+          </p>
         </div>
+
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {posts.map((post) => (
+            <Card key={post.id} className="hover-elevate" data-testid={`card-post-${post.id}`}>
+              {post.image && (
+                <div className="aspect-video w-full overflow-hidden rounded-t-md">
+                  <img
+                    src={post.image}
+                    alt={post.title}
+                    className="w-full h-full object-cover"
+                    data-testid={`img-post-${post.id}`}
+                  />
+                </div>
+              )}
+              <CardHeader>
+                <div className="flex items-center gap-2 mb-2">
+                  <Badge variant="secondary" data-testid={`badge-category-${post.id}`}>
+                    {post.category}
+                  </Badge>
+                  {post.featured && (
+                    <Badge variant="default" data-testid={`badge-featured-${post.id}`}>
+                      Featured
+                    </Badge>
+                  )}
+                </div>
+                <CardTitle data-testid={`text-post-title-${post.id}`}>{post.title}</CardTitle>
+                <CardDescription data-testid={`text-post-summary-${post.id}`}>
+                  {post.summary}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-1" data-testid={`text-post-author-${post.id}`}>
+                    <span>By {post.author}</span>
+                  </div>
+                  <div className="flex items-center gap-1" data-testid={`text-post-date-${post.id}`}>
+                    <Calendar className="h-4 w-4" />
+                    <span>{new Date(post.createdAt).toLocaleDateString()}</span>
+                  </div>
+                  <div className="flex items-center gap-1" data-testid={`text-post-views-${post.id}`}>
+                    <Eye className="h-4 w-4" />
+                    <span>{post.views}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {posts.length === 0 && (
+          <div className="text-center py-12">
+            <p className="text-muted-foreground" data-testid="text-no-posts">
+              No posts yet. Create your first post!
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
